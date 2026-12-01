@@ -1113,6 +1113,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
+  /domains/{domain_id}/sending-capacity:
+    get:
+      tags: [Domains]
+      summary: Get a domain's sending capacity
+      description: |
+        Marketing mail waiting to be sent from this domain, per mailbox provider, beside what the domain may send to that provider today. `sent_by` and `expected_to_expire` are a projection of the current queue at the expected sending pace: most engaged recipients first, then oldest first, against today's level and its planned growth, within the domain total and the capacity of the sending addresses. A message is sent when it is handed over for delivery; it may still fail afterwards. Read it before queueing a large send: mail that waits longer than `expires_after_hours` is cancelled with reason `expired_unsent`.
+      operationId: getDomainSendingCapacity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: domain_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The domain ID.
+      responses:
+        '200':
+          description: The domain's waiting marketing mail and sending levels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendingCapacity'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Domain not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
   /domains/{domain_id}/verify:
     post:
       tags: [Domains]
@@ -7211,6 +7259,9 @@ components:
           description: Error details if delivery failed.
         failure:
           $ref: '#/components/schemas/EmailFailure'
+        cancellation:
+          allOf: [{ $ref: '#/components/schemas/EmailCancellation' }]
+          description: Present when the message was cancelled.
         click_count:
           type: integer
           description: Number of tracked link clicks.
@@ -8538,6 +8589,62 @@ components:
           type: object
           additionalProperties: true
           description: Customer metadata, up to the existing size limit and never truncated. `epostix_connector` and `fasttrack` are reserved.
+    SendingCapacity:
+      type: object
+      required: [expires_after_hours, waiting, expected_to_expire, sent_by, providers]
+      properties:
+        expires_after_hours:
+          type: integer
+          description: How long a marketing message may wait to be sent before it is cancelled as `expired_unsent`.
+        waiting:
+          type: integer
+          format: int64
+          description: Marketing messages waiting to be sent from this domain.
+        expected_to_expire:
+          type: integer
+          format: int64
+          description: Waiting messages not expected to be sent before they expire.
+        sent_by:
+          type: string
+          format: date-time
+          nullable: true
+          x-omitempty: false
+          description: When the last waiting message that can be sent in time is expected to be sent. Null when nothing is expected to be sent.
+        providers:
+          type: array
+          items: { $ref: '#/components/schemas/SendingCapacityProvider' }
+    SendingCapacityProvider:
+      type: object
+      required: [provider, waiting, level, sent_last_24_hours, sending, sent_by, expected_to_expire]
+      properties:
+        provider:
+          type: string
+          description: The mailbox provider, such as `gmail` or `microsoft`; `other` groups the rest.
+        waiting: { type: integer, format: int64 }
+        level:
+          type: integer
+          format: int64
+          description: Messages this domain may send to the provider per day at present.
+        sent_last_24_hours: { type: integer, format: int64 }
+        sending:
+          type: boolean
+          description: False while nothing is being sent to this provider.
+        sent_by:
+          type: string
+          format: date-time
+          nullable: true
+          x-omitempty: false
+        expected_to_expire: { type: integer, format: int64 }
+    EmailCancellation:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          nullable: true
+          x-omitempty: false
+          enum: [cancelled_by_request, recipient_suppressed, recipient_complained, recipient_unsubscribed, recipient_cleaned, expired_unsent]
+          description: Null when no public reason applies. `expired_unsent` means the message waited longer than the sending limit allows and was never sent.
     ZapierSendAccepted:
       type: object
       required: [send_id, accepted_at, status, replayed, template_version]
@@ -8566,17 +8673,10 @@ components:
           nullable: true
           x-omitempty: false
         cancellation:
-          type: object
+          allOf: [{ $ref: '#/components/schemas/EmailCancellation' }]
           nullable: true
           x-omitempty: false
-          required: [reason]
           description: Present when the message was cancelled. `reason` is null when no public reason applies.
-          properties:
-            reason:
-              type: string
-              nullable: true
-              x-omitempty: false
-              enum: [cancelled_by_request, recipient_suppressed, recipient_complained, recipient_unsubscribed, recipient_cleaned, expired_unsent]
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         settled_at:

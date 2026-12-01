@@ -1,9 +1,9 @@
 {
-  "raw_sha256": "5a68aea8c5f1917a7d90bed06286ef2b6ef7ff490fce4f55f8163c3583bc4289",
-  "contract_sha256": "cfe5436d35f346c4d7de63e316ea8610626419f986642402a38e85339ea28e28",
+  "raw_sha256": "30b7669e4008412a4391da7630943648ace16a7e4375ca0dfd99fd552a5346b5",
+  "contract_sha256": "043858ab1893435aaad37a01cad3857e5d8fc6a2ba23cc8e7aef6793f8d4832c",
   "api_version": "1.0.0",
-  "operations": 146,
+  "operations": 147,
   "source_repo": "epostix/platform",
   "source_path": "api/developerApi/openapi/v1.yaml",
-  "source_commit": "38c4f9de4cc81b1fe2cb6aed531ca732d9c54146"
+  "source_commit": "5d955bb16d1c1d102ab47dd21d62f25db441c1aa"
 }
