@@ -8644,7 +8644,7 @@ components:
           nullable: true
           x-omitempty: false
           enum: [cancelled_by_request, recipient_suppressed, recipient_complained, recipient_unsubscribed, recipient_cleaned, expired_unsent]
-          description: Null when no public reason applies. `expired_unsent` means the message waited longer than the sending limit allows and was never sent.
+          description: Null when no public reason applies. `expired_unsent` means the message was never sent because its campaign's deadline passed or, outside a campaign, it waited longer than the sending limit allows.
     ZapierSendAccepted:
       type: object
       required: [send_id, accepted_at, status, replayed, template_version]
