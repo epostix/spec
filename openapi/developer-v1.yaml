@@ -2362,7 +2362,7 @@ paths:
     post:
       tags: [Contacts]
       summary: Retry a custom field job
-      description: Revalidate the failed and conflicted items of a finished job against current values and write the ones that pass.
+      description: Run again the items of a finished job that failed for a temporary reason. Conflicted items and permanent failures are never retried, because a retry could overwrite a newer edit; start a new job for them. With nothing to retry the answer is 409.
       operationId: retryFieldJob
       security:
         - bearerAuth: []
